@@ -11,7 +11,7 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "HelloXcode", "target-membership": [ "HelloXcode" ] },
+    { "kind": "folder", "path": "TapFrenzy", "target-membership": [ "HelloXcode" ] },
     {
       "kind": "group",
       "name": "Products",
