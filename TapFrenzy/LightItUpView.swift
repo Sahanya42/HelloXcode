@@ -4,7 +4,7 @@ import Combine
 
 struct LightItUpView: View {
 
-    // Game Settings
+    // MARK: - Game Settings
 
     @State private var score = 0
     @State private var timeRemaining = 60
@@ -12,18 +12,18 @@ struct LightItUpView: View {
 
     @State private var phase: LightGamePhase = .idle
 
-    // High Score
+    // MARK: - High Score
 
     @AppStorage("lightItUpHighScore")
     private var highScore = 0
 
-    // Card Settings
+    // MARK: - Card Settings
 
     @State private var activeCards: Set<Int> = []
     @State private var roundStart: Date?
     @State private var litDeadline: Date?
 
-    // Timer
+    // MARK: - Timer
 
     private let gameTimer = Timer.publish(
         every: 0.1,
@@ -31,7 +31,19 @@ struct LightItUpView: View {
         in: .common
     ).autoconnect()
 
-    // Current Level
+    // MARK: - Theme
+
+    private let accentPurple = Color.purple
+
+    private let lightPurple = Color(
+        red: 0.95,
+        green: 0.92,
+        blue: 1.0
+    )
+
+    private let backgroundColor = Color.white
+
+    // MARK: - Current Level
 
     private var elapsedTime: Int {
         60 - timeRemaining
@@ -57,164 +69,317 @@ struct LightItUpView: View {
         )
     }
 
+    // MARK: - Main View
+
     var body: some View {
 
         ZStack {
 
-            Color(red: 0.07, green: 0.07, blue: 0.16)
+            backgroundColor
                 .ignoresSafeArea()
 
-            VStack(spacing: 20) {
+            ScrollView {
 
-                // GAME TITLE
+                VStack(spacing: 25) {
 
-                Text("LIGHT IT UP")
-                    .font(.system(size: 30, weight: .heavy))
-                    .foregroundColor(.white)
+                    // GAME HEADER
 
-                // SCORE
+                    HStack {
 
-                Text("SCORE")
-                    .font(.headline)
-                    .foregroundColor(.white.opacity(0.7))
+                        VStack(alignment: .leading, spacing: 5) {
 
-                Text("\(score)")
-                    .font(.system(size: 55, weight: .heavy))
-                    .foregroundColor(.white)
+                            Text("LIGHT IT UP")
+                                .font(.system(
+                                    size: 26,
+                                    weight: .heavy
+                                ))
+                                .tracking(1)
+                                .foregroundColor(.black)
 
-                // TIMER, LEVEL AND LIVES
-
-                HStack(spacing: 15) {
-
-                    VStack {
-                        Text("TIME")
-                            .font(.caption)
-                            .foregroundColor(.gray)
-
-                        Text("\(timeRemaining)s")
-                            .font(.title2.bold())
-                            .foregroundColor(.green)
-                    }
-
-                    Spacer()
-
-                    VStack {
-                        Text("LEVEL")
-                            .font(.caption)
-                            .foregroundColor(.gray)
-
-                        Text("\(currentLevel.rawValue)")
-                            .font(.title2.bold())
-                            .foregroundColor(.yellow)
-                    }
-
-                    Spacer()
-
-                    VStack {
-                        Text("LIVES")
-                            .font(.caption)
-                            .foregroundColor(.gray)
-
-                        Text(String(repeating: "❤️", count: lives))
-                            .font(.title3)
-                    }
-                }
-                .padding(.horizontal)
-
-                // GAME GRID
-
-                LazyVGrid(
-                    columns: gridColumns,
-                    spacing: 12
-                ) {
-
-                    ForEach(0..<currentLevel.cardCount, id: \.self) { index in
-
-                        Button {
-                            handleCardTap(index)
-                        } label: {
-
-                            RoundedRectangle(cornerRadius: 18)
-                                .fill(
-                                    activeCards.contains(index)
-                                    ? Color.yellow
-                                    : Color.white.opacity(0.12)
-                                )
-                                .frame(height: 85)
-                                .overlay {
-
-                                    Image(
-                                        systemName: activeCards.contains(index)
-                                        ? "bolt.fill"
-                                        : "square.fill"
-                                    )
-                                    .font(.system(size: 28))
-                                    .foregroundColor(
-                                        activeCards.contains(index)
-                                        ? .white
-                                        : .white.opacity(0.2)
-                                    )
-                                }
-                                .shadow(
-                                    color: activeCards.contains(index)
-                                    ? .yellow.opacity(0.7)
-                                    : .clear,
-                                    radius: 15
-                                )
+                            Text("Test your speed and reflexes")
+                                .font(.system(size: 13))
+                                .foregroundColor(.gray)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(phase == .over)
+
+                        Spacer()
+
+                        Image(systemName: "bolt.fill")
+                            .font(.system(size: 25))
+                            .foregroundColor(accentPurple)
+                            .padding(16)
+                            .background(lightPurple)
+                            .clipShape(Circle())
                     }
-                }
-                .padding(.horizontal, 10)
 
-                // GAME INSTRUCTIONS
+                    // SCORE SECTION
 
-                if phase == .idle {
+                    VStack(spacing: 8) {
 
-                    Text("TAP ANY CARD TO START")
-                        .font(.headline)
-                        .foregroundColor(.white.opacity(0.7))
+                        Text("YOUR SCORE")
+                            .font(.system(
+                                size: 12,
+                                weight: .semibold
+                            ))
+                            .tracking(2)
+                            .foregroundColor(.gray)
 
-                } else if phase == .playing {
+                        Text("\(score)")
+                            .font(.system(
+                                size: 55,
+                                weight: .heavy
+                            ))
+                            .foregroundColor(.black)
 
-                    Text("Tap the glowing cards!")
-                        .font(.headline)
-                        .foregroundColor(.yellow)
+                        HStack(spacing: 6) {
 
-                } else {
+                            Image(systemName: "trophy.fill")
+                                .foregroundColor(
+                                    Color(red: 0.90, green: 0.65, blue: 0.15)
+                                )
 
-                    Text("ROUND OVER")
-                        .font(.title2.bold())
-                        .foregroundColor(.pink)
-                }
-
-                // GAME OVER SCREEN
-
-                if phase == .over {
-
-                    Text("Final Score: \(score)")
-                        .font(.title2.bold())
-                        .foregroundColor(.white)
-
-                    Text("Best Score: \(highScore)")
-                        .font(.headline)
-                        .foregroundColor(.yellow)
-
-                    Button(action: resetGame) {
-
-                        Text("PLAY AGAIN")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .padding()
-                            .frame(maxWidth: .infinity)
-                            .background(Color.purple)
-                            .clipShape(Capsule())
+                            Text("BEST: \(highScore)")
+                                .font(.system(
+                                    size: 13,
+                                    weight: .semibold
+                                ))
+                                .foregroundColor(.gray)
+                        }
                     }
-                    .padding(.horizontal, 30)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 15)
+
+                    // GAME INFORMATION
+
+                    HStack(spacing: 12) {
+
+                        statView(
+                            title: "TIME",
+                            value: "\(timeRemaining)s",
+                            icon: "clock",
+                            color: accentPurple
+                        )
+
+                        statView(
+                            title: "LEVEL",
+                            value: "\(currentLevel.rawValue)",
+                            icon: "chart.bar.fill",
+                            color: accentPurple
+                        )
+
+                        VStack(spacing: 9) {
+
+                            Image(systemName: "heart.fill")
+                                .font(.system(size: 17))
+                                .foregroundColor(accentPurple)
+
+                            Text("LIVES")
+                                .font(.system(
+                                    size: 10,
+                                    weight: .semibold
+                                ))
+                                .tracking(1)
+                                .foregroundColor(.gray)
+
+                            HStack(spacing: 3) {
+
+                                ForEach(0..<3, id: \.self) { index in
+
+                                    Image(systemName: "heart.fill")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(
+                                            index < lives
+                                            ? accentPurple
+                                            : Color.gray.opacity(0.2)
+                                        )
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 95)
+                        .background(Color.white)
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: 16)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(
+                                    Color.gray.opacity(0.15),
+                                    lineWidth: 1
+                                )
+                        )
+                    }
+
+                    // GAME GRID
+
+                    VStack(spacing: 15) {
+
+                        HStack {
+
+                            Text("GAME BOARD")
+                                .font(.system(
+                                    size: 12,
+                                    weight: .semibold
+                                ))
+                                .tracking(2)
+                                .foregroundColor(.gray)
+
+                            Spacer()
+
+                            Text("LEVEL \(currentLevel.rawValue)")
+                                .font(.system(
+                                    size: 12,
+                                    weight: .bold
+                                ))
+                                .foregroundColor(accentPurple)
+                        }
+
+                        LazyVGrid(
+                            columns: gridColumns,
+                            spacing: 12
+                        ) {
+
+                            ForEach(
+                                0..<currentLevel.cardCount,
+                                id: \.self
+                            ) { index in
+
+                                Button {
+
+                                    handleCardTap(index)
+
+                                } label: {
+
+                                    RoundedRectangle(cornerRadius: 15)
+                                        .fill(
+                                            activeCards.contains(index)
+                                            ? accentPurple
+                                            : lightPurple
+                                        )
+                                        .frame(height: 85)
+                                        .overlay {
+
+                                            Image(
+                                                systemName: activeCards.contains(index)
+                                                ? "bolt.fill"
+                                                : "square.fill"
+                                            )
+                                            .font(.system(size: 25))
+                                            .foregroundColor(
+                                                activeCards.contains(index)
+                                                ? .white
+                                                : accentPurple.opacity(0.18)
+                                            )
+                                        }
+                                        .shadow(
+                                            color: activeCards.contains(index)
+                                            ? accentPurple.opacity(0.3)
+                                            : .clear,
+                                            radius: 10,
+                                            y: 4
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(phase == .over)
+                            }
+                        }
+                    }
+
+                    // GAME INSTRUCTIONS
+
+                    VStack(spacing: 8) {
+
+                        if phase == .idle {
+
+                            Text("READY TO PLAY?")
+                                .font(.system(
+                                    size: 16,
+                                    weight: .bold
+                                ))
+                                .foregroundColor(.black)
+
+                            Text("Tap any card to start the game.")
+                                .font(.system(size: 13))
+                                .foregroundColor(.gray)
+
+                        } else if phase == .playing {
+
+                            Text("TAP THE GLOWING CARDS!")
+                                .font(.system(
+                                    size: 15,
+                                    weight: .bold
+                                ))
+                                .tracking(1)
+                                .foregroundColor(accentPurple)
+
+                            Text("Be quick! Don't tap the wrong card.")
+                                .font(.system(size: 13))
+                                .foregroundColor(.gray)
+
+                        } else {
+
+                            Text("ROUND OVER")
+                                .font(.system(
+                                    size: 19,
+                                    weight: .heavy
+                                ))
+                                .foregroundColor(accentPurple)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+
+                    // GAME OVER SECTION
+
+                    if phase == .over {
+
+                        VStack(spacing: 15) {
+
+                            Text("Final Score: \(score)")
+                                .font(.system(
+                                    size: 19,
+                                    weight: .bold
+                                ))
+                                .foregroundColor(.black)
+
+                            Text("Best Score: \(highScore)")
+                                .font(.system(
+                                    size: 15,
+                                    weight: .medium
+                                ))
+                                .foregroundColor(.gray)
+
+                            Button(action: resetGame) {
+
+                                HStack(spacing: 10) {
+
+                                    Text("PLAY AGAIN")
+                                        .font(.system(
+                                            size: 15,
+                                            weight: .bold
+                                        ))
+                                        .tracking(1)
+
+                                    Image(systemName: "arrow.right.fill")
+                                        .font(.system(size: 14))
+                                }
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 17)
+                                .background(accentPurple)
+                                .clipShape(
+                                    RoundedRectangle(cornerRadius: 14)
+                                )
+                            }
+                        }
+                        .padding(.top, 5)
+                    }
+
+                    Spacer(minLength: 10)
                 }
+                .padding(.horizontal, 22)
+                .padding(.top, 25)
+                .padding(.bottom, 25)
             }
-            .padding()
         }
 
         // TIMER UPDATE
@@ -222,9 +387,55 @@ struct LightItUpView: View {
         .onReceive(gameTimer) { _ in
             updateGame()
         }
+        .tint(accentPurple)
     }
 
-    // Start Game
+    // MARK: - Stat View
+
+    private func statView(
+        title: String,
+        value: String,
+        icon: String,
+        color: Color
+    ) -> some View {
+
+        VStack(spacing: 9) {
+
+            Image(systemName: icon)
+                .font(.system(size: 17))
+                .foregroundColor(color)
+
+            Text(title)
+                .font(.system(
+                    size: 10,
+                    weight: .semibold
+                ))
+                .tracking(1)
+                .foregroundColor(.gray)
+
+            Text(value)
+                .font(.system(
+                    size: 19,
+                    weight: .bold
+                ))
+                .foregroundColor(.black)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 95)
+        .background(Color.white)
+        .clipShape(
+            RoundedRectangle(cornerRadius: 16)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(
+                    Color.gray.opacity(0.15),
+                    lineWidth: 1
+                )
+        )
+    }
+
+    // MARK: - Start Game
 
     private func startGame() {
 
@@ -239,7 +450,7 @@ struct LightItUpView: View {
         showNextTargets()
     }
 
-    // Show Random Glowing Cards
+    // MARK: - Show Random Glowing Cards
 
     private func showNextTargets() {
 
@@ -258,7 +469,7 @@ struct LightItUpView: View {
         )
     }
 
-    // Handle Card Tap
+    // MARK: - Handle Card Tap
 
     private func handleCardTap(_ index: Int) {
 
@@ -273,7 +484,7 @@ struct LightItUpView: View {
             return
         }
 
-        // Correct card
+        // Correct Card
 
         if activeCards.contains(index) {
 
@@ -281,16 +492,16 @@ struct LightItUpView: View {
 
             activeCards.remove(index)
 
-            // Generate new targets when all are tapped
-
             if activeCards.isEmpty {
+
                 litDeadline = nil
+
                 showNextTargets()
             }
 
         } else {
 
-            // Wrong card
+            // Wrong Card
 
             activeCards = []
             litDeadline = nil
@@ -301,7 +512,7 @@ struct LightItUpView: View {
         }
     }
 
-    // Lose Life
+    // MARK: - Lose Life
 
     private func loseLife() {
 
@@ -312,7 +523,7 @@ struct LightItUpView: View {
         }
     }
 
-    // Update Timer
+    // MARK: - Update Timer
 
     private func updateGame() {
 
@@ -321,7 +532,9 @@ struct LightItUpView: View {
             return
         }
 
-        let elapsed = Int(Date().timeIntervalSince(start))
+        let elapsed = Int(
+            Date().timeIntervalSince(start)
+        )
 
         timeRemaining = max(0, 60 - elapsed)
 
@@ -347,7 +560,7 @@ struct LightItUpView: View {
         }
     }
 
-    // Finish Game
+    // MARK: - Finish Game
 
     private func finishGame() {
 
@@ -361,7 +574,7 @@ struct LightItUpView: View {
         }
     }
 
-    // Reset Game
+    // MARK: - Reset Game
 
     private func resetGame() {
 
@@ -378,7 +591,7 @@ struct LightItUpView: View {
     }
 }
 
-// Game Levels
+// MARK: - Game Levels
 
 enum LightLevel: Int {
 
@@ -428,13 +641,15 @@ enum LightLevel: Int {
     }
 }
 
-// Game Phase
+// MARK: - Game Phase
 
 enum LightGamePhase {
     case idle
     case playing
     case over
 }
+
+// MARK: - Preview
 
 #Preview {
     LightItUpView()

@@ -4,177 +4,355 @@ import Combine
 
 struct ContentView: View {
 
-    // Game Settings
+    // MARK: - Game Settings
 
     @State private var score = 0
     @State private var timeRemaining = 10
     @State private var phase: GamePhase = .idle
 
-    // High Score
+    // MARK: - High Score
 
     @AppStorage("tapFrenzyHighScore")
     private var highScore = 0
 
-    // Challenge 1: Combo
+    // MARK: - Combo Challenge
 
     @State private var comboMultiplier = 1
-    @State private var lastTapTime: Date? = nil
+    @State private var lastTapTime: Date?
 
-    // Challenge 2: Shrinking Button
+    // MARK: - Shrinking Button Challenge
 
     @State private var tapsMade = 0
 
-    // Button size decreases after each tap
     private var tapButtonSize: CGFloat {
         max(120, 200 - CGFloat(tapsMade * 4))
     }
 
-    // Timer runs every second
+    // MARK: - Theme
+
+    private let accentPurple = Color.purple
+
+    private let lightPurple = Color(
+        red: 0.95,
+        green: 0.92,
+        blue: 1.0
+    )
+
+    private let secondaryText = Color.gray
+
+    // MARK: - Timer
+
     private let gameTimer = Timer.publish(
         every: 1,
         on: .main,
         in: .common
     ).autoconnect()
 
+    // MARK: - Main View
+
     var body: some View {
 
         ZStack {
-            // Background
-            Color(red: 0.07, green: 0.07, blue: 0.16)
+
+            Color.white
                 .ignoresSafeArea()
 
             VStack(spacing: 25) {
 
-                // Game Title
-                Text("TAP FRENZY")
-                    .font(.system(size: 32, weight: .heavy))
-                    .foregroundColor(.white)
+                // HEADER
+
+                HStack {
+
+                    VStack(alignment: .leading, spacing: 5) {
+
+                        Text("TAP FRENZY")
+                            .font(.system(size: 26, weight: .bold))
+                            .tracking(1)
+                            .foregroundColor(.black)
+
+                        Text("How fast can you tap?")
+                            .font(.system(size: 13))
+                            .foregroundColor(secondaryText)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "hand.tap.fill")
+                        .font(.system(size: 23))
+                        .foregroundColor(accentPurple)
+                }
+
+                // SCORE SECTION
+
+                VStack(spacing: 8) {
+
+                    Text("YOUR SCORE")
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(2)
+                        .foregroundColor(secondaryText)
+
+                    Text("\(score)")
+                        .font(.system(size: 58, weight: .bold))
+                        .foregroundColor(.black)
+                        .contentTransition(.numericText())
+
+                    HStack(spacing: 6) {
+
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 12))
+                            .foregroundColor(
+                                Color(red: 0.90, green: 0.65, blue: 0.15)
+                            )
+
+                        Text("BEST SCORE")
+                            .font(.system(size: 11, weight: .semibold))
+                            .tracking(0.5)
+                            .foregroundColor(secondaryText)
+
+                        Text("\(highScore)")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(.black)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+
+                // GAME INFORMATION
+
+                HStack(spacing: 0) {
+
+                    // TIME
+
+                    VStack(spacing: 8) {
+
+                        Image(systemName: "clock")
+                            .font(.system(size: 16))
+                            .foregroundColor(accentPurple)
+
+                        Text("TIME")
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(1)
+                            .foregroundColor(secondaryText)
+
+                        Text("\(timeRemaining)s")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundColor(
+                                timeRemaining <= 3 && phase == .playing
+                                ? .red
+                                : .black
+                            )
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    Rectangle()
+                        .fill(Color.gray.opacity(0.2))
+                        .frame(width: 1, height: 55)
+
+                    // COMBO
+
+                    VStack(spacing: 8) {
+
+                        Image(systemName: "bolt.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(accentPurple)
+
+                        Text("COMBO")
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(1)
+                            .foregroundColor(secondaryText)
+
+                        Text("x\(comboMultiplier)")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundColor(.black)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    Rectangle()
+                        .fill(Color.gray.opacity(0.2))
+                        .frame(width: 1, height: 55)
+
+                    // TAPS
+
+                    VStack(spacing: 8) {
+
+                        Image(systemName: "hand.tap")
+                            .font(.system(size: 16))
+                            .foregroundColor(accentPurple)
+
+                        Text("TAPS")
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(1)
+                            .foregroundColor(secondaryText)
+
+                        Text("\(tapsMade)")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundColor(.black)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .padding(.vertical, 15)
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(Color.gray.opacity(0.15))
+                        .frame(height: 1)
+                }
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(Color.gray.opacity(0.15))
+                        .frame(height: 1)
+                }
+
+                Spacer(minLength: 5)
+
+                // GAME AREA
 
                 if phase == .over {
 
                     // GAME OVER SCREEN
 
-                    Spacer()
+                    VStack(spacing: 18) {
 
-                    Text("TIME'S UP!")
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundColor(.pink)
+                        Image(systemName: "flag.checkered")
+                            .font(.system(size: 35))
+                            .foregroundColor(accentPurple)
 
-                    Text("Your Score")
-                        .foregroundColor(.white.opacity(0.7))
+                        Text("TIME'S UP!")
+                            .font(.system(size: 23, weight: .bold))
+                            .foregroundColor(.black)
 
-                    Text("\(score)")
-                        .font(.system(size: 75, weight: .heavy))
-                        .foregroundColor(.white)
+                        Text("You scored")
+                            .font(.system(size: 14))
+                            .foregroundColor(secondaryText)
 
-                    Text("Best: \(highScore)")
-                        .font(.title2)
-                        .foregroundColor(.yellow)
+                        Text("\(score)")
+                            .font(.system(size: 65, weight: .bold))
+                            .foregroundColor(accentPurple)
 
-                    Button(action: resetGame) {
-                        Text("PLAY AGAIN")
-                            .font(.headline)
+                        Text("Best Score: \(highScore)")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(secondaryText)
+
+                        Button(action: resetGame) {
+
+                            HStack(spacing: 9) {
+
+                                Text("PLAY AGAIN")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .tracking(1)
+
+                                Image(systemName: "arrow.right")
+                                    .font(.system(size: 13, weight: .semibold))
+                            }
                             .foregroundColor(.white)
-                            .padding()
-                            .frame(width: 200)
-                            .background(Color.purple)
-                            .clipShape(Capsule())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(accentPurple)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 8)
                     }
-
-                    Spacer()
+                    .frame(maxWidth: .infinity)
 
                 } else {
 
-                    // SCORE DISPLAY
+                    // TAP BUTTON
 
-                    Text("SCORE")
-                        .font(.headline)
-                        .foregroundColor(.white.opacity(0.7))
+                    VStack(spacing: 20) {
 
-                    Text("\(score)")
-                        .font(.system(size: 80, weight: .heavy))
-                        .foregroundColor(.white)
+                        Button(action: handleTap) {
 
-                    // COMBO MULTIPLIER
-
-                    if comboMultiplier > 1 {
-                        Text("x\(comboMultiplier) COMBO!")
-                            .font(.title2.bold())
-                            .foregroundColor(.yellow)
-                    }
-
-                    // TIMER DISPLAY
-
-                    Text("TIME: \(timeRemaining)s")
-                        .font(.system(size: 25, weight: .bold))
-                        .foregroundColor(
-                            timeRemaining <= 3 ? .red : .green
-                        )
-
-                    Spacer()
-
-                    // MAIN TAP BUTTON
-
-                    Button(action: handleTap) {
-
-                        Text(phase == .idle ? "TAP TO\nSTART" : "TAP!")
-
-                            .font(.system(size: 28, weight: .heavy))
+                            Text(
+                                phase == .idle
+                                ? "TAP TO\nSTART"
+                                : "TAP!"
+                            )
+                            .font(.system(size: 25, weight: .bold))
                             .foregroundColor(.white)
                             .multilineTextAlignment(.center)
                             .frame(
                                 width: tapButtonSize,
                                 height: tapButtonSize
                             )
-                            .background(
-                                LinearGradient(
-                                    colors: [.purple, .pink],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                            .background(accentPurple)
                             .clipShape(Circle())
                             .shadow(
-                                color: .pink.opacity(0.5),
-                                radius: 20
+                                color: accentPurple.opacity(0.22),
+                                radius: 15,
+                                y: 6
                             )
+                            .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .animation(
+                            .spring(response: 0.3, dampingFraction: 0.65),
+                            value: tapButtonSize
+                        )
+
+                        if phase == .idle {
+
+                            Text("PRESS THE BUTTON TO BEGIN")
+                                .font(.system(size: 11, weight: .semibold))
+                                .tracking(1)
+                                .foregroundColor(secondaryText)
+
+                        } else {
+
+                            Text(
+                                comboMultiplier > 1
+                                ? "x\(comboMultiplier) COMBO!"
+                                : "KEEP TAPPING!"
+                            )
+                            .font(.system(size: 14, weight: .bold))
+                            .tracking(1)
+                            .foregroundColor(accentPurple)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .animation(.spring(), value: tapButtonSize)
+                    .frame(maxWidth: .infinity)
+                }
 
-                    Spacer()
+                Spacer(minLength: 5)
 
-                    // HIGH SCORE
+                // FOOTER
 
-                    Text("BEST SCORE: \(highScore)")
-                        .font(.headline)
-                        .foregroundColor(.yellow)
+                if phase != .over {
+
+                    Text("TAP FASTER. SCORE HIGHER.")
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(1.5)
+                        .foregroundColor(secondaryText)
                 }
             }
-            .padding()
+            .padding(.horizontal, 25)
+            .padding(.top, 25)
+            .padding(.bottom, 20)
         }
 
-        // COUNTDOWN TIMER
+        // TIMER UPDATE
+
         .onReceive(gameTimer) { _ in
 
-            if phase == .playing {
+            guard phase == .playing else {
+                return
+            }
 
-                if timeRemaining > 0 {
-                    timeRemaining -= 1
-                }
+            if timeRemaining > 0 {
+                timeRemaining -= 1
+            }
 
-                if timeRemaining == 0 {
-                    endGame()
-                }
+            if timeRemaining == 0 {
+                endGame()
             }
         }
+        .tint(accentPurple)
     }
 
-    // Handle Button Tap
+    // MARK: - Handle Button Tap
 
     private func handleTap() {
 
-        // Start the game on the first tap
+        // Start game on first tap
+
         if phase == .idle {
             phase = .playing
         }
@@ -185,7 +363,7 @@ struct ContentView: View {
 
         let currentTime = Date()
 
-        // Challenge 1: Fast tapping combo
+        // COMBO MULTIPLIER
 
         if let previousTap = lastTapTime,
            currentTime.timeIntervalSince(previousTap) <= 0.3 {
@@ -199,20 +377,21 @@ struct ContentView: View {
 
         lastTapTime = currentTime
 
-        // Add score
+        // UPDATE SCORE
+
         score += comboMultiplier
 
-        // Challenge 2: Shrink the button
+        // SHRINK BUTTON
+
         tapsMade += 1
     }
 
-    // End Game
+    // MARK: - End Game
 
     private func endGame() {
 
         phase = .over
 
-        // Save new high score
         if score > highScore {
             highScore = score
         }
@@ -224,15 +403,17 @@ struct ContentView: View {
 
         score = 0
         timeRemaining = 10
+
         comboMultiplier = 1
         lastTapTime = nil
+
         tapsMade = 0
 
         phase = .idle
     }
 }
 
-// Same Phases
+// MARK: - Game Phases
 
 enum GamePhase {
     case idle
@@ -240,7 +421,8 @@ enum GamePhase {
     case over
 }
 
+// MARK: - Preview
+
 #Preview {
     ContentView()
 }
-
